@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloudflare 图床上传</title>
+    <style>
+        /* (此处粘贴和之前版本完全相同的 CSS 样式) */
+        :root {
+            --primary-color: #f6821f; /* Cloudflare Orange */
+            --success-color: #28a745;
+            --error-color: #dc3545;
+            --light-gray: #f8f9fa;
+            --gray: #6c757d;
+            --border-color: #dee2e6;
+            --text-color: #212529;
+            --card-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--light-gray);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1rem;
+            box-sizing: border-box;
+        }
+        main {
+            background-color: white;
+            padding: 2.5rem;
+            border-radius: 8px;
+            box-shadow: var(--card-shadow);
+            width: 100%;
+            max-width: 600px;
+        }
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+        p.subtitle {
+            text-align: center;
+            color: var(--gray);
+            margin-top: 0;
+            margin-bottom: 2rem;
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        input[type="password"],
+        input[type="file"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+        input[type="file"] {
+            padding: 0.5rem;
+        }
+        input::file-selector-button {
+            margin-right: 1rem;
+            border: none;
+            background: var(--primary-color);
+            padding: 0.6rem 1rem;
+            border-radius: 4px;
+            color: #fff;
+            cursor: pointer;
+            transition: background-color .2s ease-in-out;
+        }
+        input::file-selector-button:hover {
+            background: #e66a00;
+        }
+        #uploadButton {
+            width: 100%;
+            padding: 0.8rem;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        #uploadButton:hover {
+            background-color: #e66a00;
+        }
+        #uploadButton:active {
+            transform: scale(0.99);
+        }
+        #uploadButton:disabled {
+            background-color: var(--gray);
+            cursor: not-allowed;
+        }
+        #status {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-weight: 500;
+        }
+        .status-success { color: var(--success-color); }
+        .status-error { color: var(--error-color); }
+
+        #result {
+            margin-top: 2rem;
+            border-top: 1px solid var(--border-color);
+            padding-top: 2rem;
+        }
+        .hidden {
+            display: none;
+        }
+        #imagePreview {
+            max-width: 100%;
+            border-radius: 4px;
+            margin: 0 auto 1.5rem;
+            display: block;
+            border: 1px solid var(--border-color);
+        }
+        .link-group {
+            margin-bottom: 1rem;
+        }
+        .input-wrapper {
+            display: flex;
+        }
+        .link-group input {
+            flex-grow: 1;
+            padding: 0.6rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px 0 0 4px;
+            background-color: #e9ecef;
+            font-family: "SF Mono", "Fira Code", "Fira Mono", "Roboto Mono", monospace;
+            font-size: 0.9rem;
+        }
+        .copy-btn {
+            padding: 0.6rem 1rem;
+            border: 1px solid var(--border-color);
+            border-left: none;
+            background-color: var(--light-gray);
+            border-radius: 0 4px 4px 0;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .copy-btn:hover {
+            background-color: #e2e6ea;
+        }
+    </style>
+</head>
+<body>
+
+<main>
+    <h1>Cloudflare 图床</h1>
+    <p class="subtitle">一体化部署，无跨域烦恼</p>
+    <form id="uploadForm">
+        <div class="form-group">
+            <label for="authToken">Auth Token:</label>
+            <input type="password" id="authToken" name="authToken" placeholder="输入您的 Bearer Token" required>
+        </div>
+        <div class="form-group">
+            <label for="fileInput">选择图片文件:</label>
+            <input type="file" id="fileInput" name="file" accept="image/*" required>
+        </div>
+        <button type="submit" id="uploadButton">上传图片</button>
+    </form>
+    <div id="status"></div>
+    <div id="result" class="hidden">
+        <h2 style="text-align:center;">上传成功!</h2>
+        <img id="imagePreview" src="" alt="上传的图片预览">
+        <div class="link-group">
+            <label for="directLink">URL 直链:</label>
+            <div class="input-wrapper">
+                <input type="text" id="directLink" readonly>
+                <button class="copy-btn" data-clipboard-target="#directLink">复制</button>
+            </div>
+        </div>
+        <div class="link-group">
+            <label for="markdownLink">Markdown:</label>
+            <div class="input-wrapper">
+                <input type="text" id="markdownLink" readonly>
+                <button class="copy-btn" data-clipboard-target="#markdownLink">复制</button>
+            </div>
+        </div>
+        <div class="link-group">
+            <label for="htmlLink">HTML:</label>
+            <div class="input-wrapper">
+                <input type="text" id="htmlLink" readonly>
+                <button class="copy-btn" data-clipboard-target="#htmlLink">复制</button>
+            </div>
+        </div>
+        <div class="link-group">
+            <label for="bbcodeLink">BBCode:</label>
+            <div class="input-wrapper">
+                <input type="text" id="bbcodeLink" readonly>
+                <button class="copy-btn" data-clipboard-target="#bbcodeLink">复制</button>
+            </div>
+        </div>
+    </div>
+</main>
+<script>
+    // --- 配置区域 ---
+    // API接口现在是同一个域下的相对路径，无需修改
+    const WORKER_URL = "/api/upload";
+    // --- 配置区域结束 ---
+
+    // (此处粘贴和之前版本完全相同的 JavaScript 逻辑)
+    const uploadForm = document.getElementById('uploadForm');
+    const uploadButton = document.getElementById('uploadButton');
+    const statusDiv = document.getElementById('status');
+    const resultDiv = document.getElementById('result');
+    const imagePreview = document.getElementById('imagePreview');
+    const fileInput = document.getElementById('fileInput');
+
+    const directLinkInput = document.getElementById('directLink');
+    const markdownLinkInput = document.getElementById('markdownLink');
+    const htmlLinkInput = document.getElementById('htmlLink');
+    const bbcodeLinkInput = document.getElementById('bbcodeLink');
+
+    uploadForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const authToken = document.getElementById('authToken').value.trim();
+        const file = fileInput.files[0];
+
+        if (!authToken || !file) {
+            showStatus('请提供 Auth Token 并选择一个文件。', 'error');
+            return;
+        }
+
+        uploadButton.disabled = true;
+        uploadButton.textContent = '正在上传...';
+        showStatus('正在上传，请稍候...', 'info');
+        resultDiv.classList.add('hidden');
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const response = await fetch(WORKER_URL, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${authToken}`
+                },
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || `HTTP 错误! 状态: ${response.status}`);
+            }
+
+            showStatus('上传成功！', 'success');
+            displayResults(data.url);
+
+        } catch (error) {
+            console.error('上传失败:', error);
+            showStatus(`上传失败: ${error.message}`, 'error');
+        } finally {
+            uploadButton.disabled = false;
+            uploadButton.textContent = '上传图片';
+        }
+    });
+
+    function showStatus(message, type) {
+        statusDiv.textContent = message;
+        statusDiv.className = type === 'error' ? 'status-error' : (type === 'success' ? 'status-success' : '');
+    }
+
+    function displayResults(url) {
+        resultDiv.classList.remove('hidden');
+        imagePreview.src = url;
+
+        const fileName = url.substring(url.lastIndexOf('/') + 1);
+
+        directLinkInput.value = url;
+        markdownLinkInput.value = `![${fileName}](${url})`;
+        htmlLinkInput.value = `<img src="${url}" alt="${fileName}">`;
+        bbcodeLinkInput.value = `[img]${url}[/img]`;
+    }
+
+    document.querySelectorAll('.copy-btn').forEach(button => {
+        button.addEventListener('click', () => {
+            const targetInput = document.querySelector(button.dataset.clipboardTarget);
+            if (targetInput) {
+                navigator.clipboard.writeText(targetInput.value).then(() => {
+                    const originalText = button.textContent;
+                    button.textContent = '已复制!';
+                    setTimeout(() => {
+                        button.textContent = originalText;
+                    }, 2000);
+                }).catch(err => {
+                    console.error('无法复制:', err);
+                    alert('复制失败!');
+                });
+            }
+        });
+    });
+</script>
+</body>
+</html>
