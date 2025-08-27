@@ -1,93 +1,113 @@
-# r2-image-uploader
+# Cloudflare R2 一体化图床上传工具
 
+这是一个轻量、无服务器、安全且高性能的个人图床解决方案，完全构建于 Cloudflare 的免费生态之上。它利用 Cloudflare Pages 托管前端界面，并通过 Cloudflare Functions 提供后端上传接口，两者部署在同一个域名下，从根本上解决了跨域问题。
 
+[![Deploy to Cloudflare Pages](https://static.cloudflareinsights.com/pages/media/deploy-with-cloudflare-pages.svg)](https://deploy.workers.cloudflare.com/?url=https://github.com/your-username/your-repo)
+> 将上面的 `your-username/your-repo` 替换为您 Fork 后的仓库地址，即可一键部署！
 
-## Getting started
+---
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## ✨ 功能特性
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+* **前后端一体化**: 前端 UI 和后端 API 部署在同一域名，无 CORS 烦恼。
+* **无服务器架构**: 无需购买或管理任何服务器，完全依赖 Cloudflare 的边缘网络。
+* **安全上传**: 通过预设的 Bearer Token 进行身份验证，防止未授权的访问。
+* **自动重命名**: 文件上传后按 `[yyyymmdd]/[32位随机字符串].[扩展名]` 的格式自动分类和重命名，避免文件名冲突。
+* **高性能**: 所有资产和接口都通过 Cloudflare 的全球 CDN 进行加速。
+* **高性价比**: 在 Cloudflare 的免费额度内，您可以享受几乎零成本的图片存储和访问。
+* **GitOps 工作流**: 通过 Git 推送即可自动完成部署和更新。
 
-## Add your files
+## 🛠️ 技术栈
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+* **前端**: HTML, CSS, Vanilla JavaScript
+* **后端**: Cloudflare Functions (运行于 Cloudflare Workers)
+* **存储**: Cloudflare R2
+* **部署与托管**: Cloudflare Pages
+
+## 📂 项目结构
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/takuron/r2-image-uploader.git
-git branch -M main
-git push -uf origin main
+.
+├── public/
+│   └── index.html         # 前端 UI 界面
+└── functions/
+    └── api/
+        └── upload.js      # 后端上传接口逻辑
 ```
 
-## Integrate with your tools
+---
 
-- [ ] [Set up project integrations](https://gitlab.com/takuron/r2-image-uploader/-/settings/integrations)
+## 🚀 部署指南
 
-## Collaborate with your team
+按照以下步骤，您可以在 5 分钟内搭建起属于自己的图床。
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+### 第〇步：准备工作
 
-## Test and Deploy
+1.  拥有一个 **Cloudflare 账户**。
+2.  拥有一个 **GitHub** 或 **GitLab** 账户。
+3.  (推荐) 拥有一个由 Cloudflare 解析的**个人域名**，用于公开访问图片。
 
-Use the built-in continuous integration in GitLab.
+### 第一步：Fork 本项目
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+点击本仓库右上角的 **Fork** 按钮，将此项目复刻到您自己的 GitHub 账户下。
 
-***
+### 第二步：配置 Cloudflare R2 存储桶
 
-# Editing this README
+这是我们存放图片的“仓库”。
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+1.  登录 Cloudflare 控制台，在左侧菜单进入 **R2**。
+2.  点击 **创建存储桶 (Create bucket)**，输入一个全局唯一的**存储桶名称**（例如 `my-image-host`）。**请记下这个名称**。
+3.  **（重要）连接并公开您的 R2 域名**：
+    * 进入您刚创建的 R2 存储桶的**设置 (Settings)** 页面。
+    * 在“公共访问 (Public access)”部分，点击 **连接域 (Connect Domain)**。
+    * 输入您想用来访问图片的子域名，例如 `images.yourdomain.com`。Cloudflare 会自动为您处理 DNS。
+    * **请记下这个完整的公开 URL** (例如 `https://images.yourdomain.com`)，这是您图片的最终访问地址。
 
-## Suggestions for a good README
+### 第三步：部署到 Cloudflare Pages
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+1.  在 Cloudflare 控制台，进入 **Workers & Pages** -> **创建应用程序 (Create Application)** -> **Pages** 选项卡。
+2.  点击 **连接到 Git (Connect to Git)**，授权并选择您刚刚 Fork 的仓库。
+3.  在“设置构建和部署”页面：
+    * **项目名称**: 可自定义，例如 `my-uploader`。
+    * **生产分支**: 选择 `main` (或 `master`)。
+    * **构建设置**:
+        * **框架预设 (Framework preset)**: 选择 `None`。
+        * **构建输出目录 (Build output directory)**: 填写 `public`。
+    * 点击 **保存并部署**。
 
-## Name
-Choose a self-explaining name for your project.
+### 第四步：配置项目环境变量和 R2 绑定
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+首次部署会很快完成。接下来，我们需要为 Pages 函数注入必要的配置信息。
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+1.  进入您刚刚部署的 Pages 项目，点击 **设置 (Settings)** -> **函数 (Functions)**。
+2.  在此页面完成以下三项配置，**每添加一项后，Cloudflare 都会自动为您触发一次新的部署**。
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+    #### 1. R2 存储桶绑定 (R2 Bucket Bindings)
+    * 点击 **添加绑定 (Add binding)**。
+    * **变量名称 (Variable name)**: `R2_BUCKET`
+    * **R2 存储桶 (R2 bucket)**: 从下拉列表中选择您在第二步创建的 R2 存储桶。
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+    #### 2. 环境变量 (Environment Variables) - R2 公开域名
+    * 点击 **添加变量 (Add variable)**。
+    * **变量名称**: `R2_PUBLIC_DOMAIN`
+    * **值 (Value)**: `https://images.yourdomain.com` (您在第二步中记下的 R2 公开 URL)。
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+    #### 3. 密钥 (Secrets) - 上传凭证
+    * 点击 **添加密钥 (Add secret)**。
+    * **密钥名称**: `AUTH_TOKEN`
+    * **密钥值**: 输入一个**您自己设定的复杂密码**，作为上传接口的凭证。
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+等待最后的部署完成后，您的图床就完全可用了！
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+---
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## 🎮 如何使用
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+1.  访问您的 Cloudflare Pages 应用域名（例如 `my-uploader.pages.dev` 或您绑定的自定义域名）。
+2.  在 **Auth Token** 输入框中，填入您在第四步中设置的 `AUTH_TOKEN` 的值。
+3.  选择一张图片，点击上传。
+4.  上传成功后，下方会显示图片预览和多种格式的分享链接，点击“复制”即可使用。
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+## 📄 许可证
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+本项目采用 [LGPL License](./LICENSE) 授权。
