@@ -46,6 +46,7 @@ export async function onRequestPost({ request, env }) {
         const date = new Date();
         const yyyymmdd = `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, '0')}${String(date.getUTCDate()).padStart(2, '0')}`;
 
+
         const objectKey = `${yyyymmdd}/${newFileNameWithExt}`;
 
         await R2_BUCKET.put(objectKey, fileData, {
