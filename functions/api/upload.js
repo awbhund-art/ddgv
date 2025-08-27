@@ -44,7 +44,7 @@ export async function onRequestPost({ request, env }) {
         const newFileNameWithExt = fileExtension ? `${randomFileName}.${fileExtension}` : randomFileName;
 
         const date = new Date();
-        const yyyymmdd = `${date.getUTCFullYear()}${String(date.getUTCFullPath() + 1).padStart(2, '0')}${String(date.getUTCDate()).padStart(2, '0')}`;
+        const yyyymmdd = `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, '0')}${String(date.getUTCDate()).padStart(2, '0')}`;
 
         const objectKey = `${yyyymmdd}/${newFileNameWithExt}`;
 
